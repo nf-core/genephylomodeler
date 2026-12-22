@@ -13,4 +13,6 @@ Initial release of nf-core/genephylomodeler, created with the [nf-core](https://
 
 ### `Dependencies`
 
+- [#48](https://github.com/nf-core/genephylomodeler/pull/48) - Update to the nf-core/tools 4.2.2 template
+
 ### `Deprecated`
