@@ -80,8 +80,7 @@ workflow {
         params.email_on_fail,
         params.plaintext_email,
         params.outdir,
-        params.monochrome_logs,
-        params.hook_url
+        params.monochrome_logs
     )
 }
 

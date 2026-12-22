@@ -1,21 +1,20 @@
-repository_type: pipeline
-nf_core_version: 3.4.1
 lint:
   files_unchanged:
     - assets/nf-core-genephylomodeler_logo_light.png
     - docs/images/nf-core-genephylomodeler_logo_light.png
     - docs/images/nf-core-genephylomodeler_logo_dark.png
-    - .gitignore
-    - .github/workflows/branch.yml
-    - .github/workflows/linting.yml
-  files_exist:
-    - .github/workflows/linting_comment.yml
+nf_core_version: 4.2.2
+repository_type: pipeline
 template:
-  org: nf-core
-  name: genephylomodeler
-  description: Selection analysis using phylogenetics
   author: Nina Xiong
-  version: 1.0.0dev
-  force: true
-  outdir: .
+  description: Selection analysis using phylogenetics
+  force: false
   is_nfcore: true
+  name: genephylomodeler
+  org: nf-core
+  outdir: .
+  skip_features:
+    - igenomes
+    - fastqc
+    - multiqc
+  version: 1.0.0dev
