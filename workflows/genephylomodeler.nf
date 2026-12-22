@@ -3,12 +3,18 @@
     IMPORT MODULES / SUBWORKFLOWS / FUNCTIONS
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 */
-include { FASTQC                 } from '../modules/nf-core/fastqc/main'
-include { MULTIQC                } from '../modules/nf-core/multiqc/main'
-include { paramsSummaryMap       } from 'plugin/nf-schema'
-include { paramsSummaryMultiqc   } from '../subworkflows/nf-core/utils_nfcore_pipeline'
-include { softwareVersionsToYAML } from '../subworkflows/nf-core/utils_nfcore_pipeline'
-include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_genephylomodeler_pipeline'
+include { HYPHY_ABSREL            } from '../modules/local/hyphy_absrel/main'
+include { HYPHY_BGM               } from '../modules/local/hyphy_bgm/main'
+include { HYPHY_BUSTED            } from '../modules/local/hyphy_busted/main'
+include { HYPHY_FEL               } from '../modules/local/hyphy_fel/main'
+include { HYPHY_FUBAR             } from '../modules/local/hyphy_fubar/main'
+include { HYPHY_GARD              } from '../modules/local/hyphy_gard/main'
+include { HYPHY_MEME              } from '../modules/local/hyphy_meme/main'
+include { HYPHY_FADE              } from '../modules/local/hyphy_fade/main'
+include { HYPHY_RELAX             } from '../modules/local/hyphy_relax/main'
+include { HYPHY_SLAC              } from '../modules/local/hyphy_slac/main'
+include { PAML_CODEML             } from '../modules/local/paml_codeml/main'
+include { softwareVersionsToYAML  } from '../subworkflows/nf-core/utils_nfcore_pipeline'
 
 /*
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -19,21 +25,95 @@ include { methodsDescriptionText } from '../subworkflows/local/utils_nfcore_gene
 workflow GENEPHYLOMODELER {
 
     take:
-    ch_samplesheet // channel: samplesheet read in from --input
-    multiqc_config
-    multiqc_logo
-    multiqc_methods_description
-    outdir
+    ch_samplesheet // channel: [ val(meta), path(alignment), path(tree) ]
 
     main:
 
-    def ch_versions = channel.empty()
-    def ch_multiqc_files = channel.empty()
+    ch_versions = Channel.empty()
+
     //
-    // MODULE: Run FastQC
+    // Branch input channel by suite and tool specified in meta
     //
-    FASTQC(ch_samplesheet)
-    ch_multiqc_files = ch_multiqc_files.mix(FASTQC.out.zip.map{ _meta, file -> file })
+    ch_samplesheet
+        .branch {
+            meta, alignment, tree, control_file ->
+                absrel: meta.suite == 'hyphy' && meta.tool == 'absrel'
+                bgm:    meta.suite == 'hyphy' && meta.tool == 'bgm'
+                busted: meta.suite == 'hyphy' && meta.tool == 'busted'
+                fade:   meta.suite == 'hyphy' && meta.tool == 'fade'
+                fel:    meta.suite == 'hyphy' && meta.tool == 'fel'
+                fubar:  meta.suite == 'hyphy' && meta.tool == 'fubar'
+                gard:   meta.suite == 'hyphy' && meta.tool == 'gard'
+                meme:   meta.suite == 'hyphy' && meta.tool == 'meme'
+                relax:  meta.suite == 'hyphy' && meta.tool == 'relax'
+                slac:   meta.suite == 'hyphy' && meta.tool == 'slac'
+                codeml: meta.suite == 'paml'  && meta.tool == 'codeml'
+        }
+        .set { ch_branched }
+
+    //
+    // MODULE: aBSREL - Adaptive Branch-Site Random Effects Likelihood
+    //
+    HYPHY_ABSREL ( ch_branched.absrel.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_ABSREL.out.versions.first())
+
+    //
+    // MODULE: BGM - Bayesian Graphical Model
+    //
+    HYPHY_BGM ( ch_branched.bgm.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_BGM.out.versions.first())
+
+    //
+    // MODULE: BUSTED - Branch-Site Unrestricted Statistical Test
+    //
+    HYPHY_BUSTED ( ch_branched.busted.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_BUSTED.out.versions.first())
+
+    //
+    // MODULE: FADE - FUBAR Approach to Directional Evolution
+    //
+    HYPHY_FADE ( ch_branched.fade.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_FADE.out.versions.first())
+
+    //
+    // MODULE: FEL - Fixed Effects Likelihood
+    //
+    HYPHY_FEL ( ch_branched.fel.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_FEL.out.versions.first())
+
+    //
+    // MODULE: FUBAR - Fast, Unconstrained Bayesian AppRoximation
+    //
+    HYPHY_FUBAR ( ch_branched.fubar.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_FUBAR.out.versions.first())
+
+    //
+    // MODULE: GARD - Genetic Algorithm for Recombination Detection
+    //
+    HYPHY_GARD ( ch_branched.gard.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_GARD.out.versions.first())
+
+    //
+    // MODULE: MEME - Mixed Effects Model of Evolution
+    //
+    HYPHY_MEME ( ch_branched.meme.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_MEME.out.versions.first())
+
+    //
+    // MODULE: RELAX - Relaxed Selection Test
+    //
+    HYPHY_RELAX ( ch_branched.relax.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_RELAX.out.versions.first())
+
+    // MODULE: SLAC - Single-Likelihood Ancestor Counting
+    //
+    HYPHY_SLAC ( ch_branched.slac.map { meta, aln, tree, _ctl -> [meta, aln, tree] } )
+    ch_versions = ch_versions.mix(HYPHY_SLAC.out.versions.first())
+
+    // MODULE: CODEML
+    //
+    PAML_CODEML ( ch_branched.codeml )
+    ch_versions = ch_versions.mix(PAML_CODEML.out.versions.first())
 
     //
     // Collate and save software versions
@@ -55,43 +135,17 @@ workflow GENEPHYLOMODELER {
             "${process}:\n${tool_versions.join('\n')}"
         }
 
-    def ch_collated_versions = softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
+    softwareVersionsToYAML(ch_versions.mix(topic_versions.versions_file))
         .mix(topic_versions_string)
         .collectFile(
-            storeDir: "${outdir}/pipeline_info",
+            storeDir: "${params.outdir}/pipeline_info",
             name: 'nf_core_'  +  'genephylomodeler_software_'  + 'mqc_'  + 'versions.yml',
             sort: true,
             newLine: true
         )
 
-    //
-    // MODULE: MultiQC
-    //
-    ch_multiqc_files = ch_multiqc_files.mix(ch_collated_versions)
-    def ch_summary_params = paramsSummaryMap(workflow, parameters_schema: "nextflow_schema.json")
-    def ch_workflow_summary = channel.value(paramsSummaryMultiqc(ch_summary_params))
-    ch_multiqc_files = ch_multiqc_files.mix(ch_workflow_summary.collectFile(name: 'workflow_summary_mqc.yaml'))
-    def ch_multiqc_custom_methods_description = multiqc_methods_description
-        ? file(multiqc_methods_description, checkIfExists: true)
-        : file("${projectDir}/assets/methods_description_template.yml", checkIfExists: true)
-    def ch_methods_description = channel.value(methodsDescriptionText(ch_multiqc_custom_methods_description))
-    ch_multiqc_files = ch_multiqc_files.mix(ch_methods_description.collectFile(name: 'methods_description_mqc.yaml', sort: true))
-    MULTIQC(
-        ch_multiqc_files.flatten().collect().map { files ->
-            [
-                [id: 'genephylomodeler'],
-                files,
-                multiqc_config
-                    ? file(multiqc_config, checkIfExists: true)
-                    : file("${projectDir}/assets/multiqc_config.yml", checkIfExists: true),
-                multiqc_logo ? file(multiqc_logo, checkIfExists: true) : [],
-                [],
-                [],
-            ]
-        }
-    )
-    emit:multiqc_report = MULTIQC.out.report.map { _meta, report -> [report] }.toList() // channel: /path/to/multiqc_report.html
-    versions       = ch_versions                 // channel: [ path(versions.yml) ]
+    emit:
+    versions = ch_versions // channel: [ path(versions.yml) ]
 }
 
 /*

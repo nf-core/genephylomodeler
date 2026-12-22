@@ -18,4 +18,8 @@ template:
   name: genephylomodeler
   org: nf-core
   outdir: .
+  skip_features:
+    - igenomes
+    - fastqc
+    - multiqc
   version: 1.0.0dev
